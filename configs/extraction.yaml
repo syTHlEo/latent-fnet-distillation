@@ -1,0 +1,45 @@
+# Teacher representation extraction configuration
+teacher:
+  # GGUF download URL (specify here in git: Git repository URL or direct .gguf URL)
+  gguf_url: "https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF/mmproj-Muse-Glimmer-1.5-30B-Uncensored-F16.gguf"
+  gguf_filename: null  # Optional: .gguf filename or glob inside git repo (e.g. "*Q8_0.gguf")
+  gguf_revision: null  # Optional: git branch, tag, or commit hash
+  gguf_cache_dir: checkpoints/gguf  # Local directory to store downloaded GGUF files
+  offload_layers: true  # Keep only the active transformer layer in RAM; store remaining layers on Google Drive/disk
+  offload_dir: null  # null -> auto-detect /content/drive/MyDrive/latent-fnet-distillation-offload/teacher when mounted
+  force_download: false
+  torch_dtype: auto  # 'auto' (float16 on CUDA, float32 on CPU), 'float32', 'float16', 'bfloat16'
+  tokenizer_path: "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/resolve/main/tokenizer.json"  # Direct tokenizer.json URL, local path, or HF repo ID
+  checkpoint_path: null  # Path to local HuggingFace model or .gguf model file
+  model_type: generic  # 'generic' (HuggingFace), 'gguf' (auto-selected when gguf_url is set), 'dummy'
+  num_layers: null  # Auto-detect if null (auto-detected for GGUF)
+  teacher_hidden_dim: 4096
+
+autoencoder:
+  checkpoint_path: null  # Path to trained AE encoder
+  latent_dim: 256
+
+extraction:
+  batch_size: 8
+  max_seq_len: 512
+  num_workers: 4
+  mixed_precision: true
+
+storage:
+  output_dir: data/latent
+  shard_size: 10000  # Number of samples per shard
+  save_attention_mask: true
+  compression: false
+
+dataset:
+  path: null  # Path to tokenized dataset
+  split: train
+  max_samples: null  # Use all if null
+
+drive_backup:
+  enabled: true
+  drive_dir: null  # null -> auto-detect /content/drive/MyDrive/latent-fnet-distillation-backups
+  save_every_epochs: 1
+  save_every_seconds: 300
+
+seed: 42

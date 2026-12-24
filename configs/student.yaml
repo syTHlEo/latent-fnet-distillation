@@ -1,0 +1,96 @@
+# Student model configuration
+# Set layer_type to 'fnet', 'fnet_wavelet', or 'moe' to choose the student architecture.
+layer_type: fnet_wavelet   # 'fnet', 'fnet_wavelet', or 'moe'
+
+model:
+  latent_dim: 256
+  ffn_dim: 1024
+  num_layers: 32
+  dropout: 0.1
+  activation: gelu
+  layer_norm_type: pre  # 'pre' or 'post'
+  fourier_type: fft_seq  # 'fft2d' or 'fft_seq'
+  max_seq_len: 512
+
+# Wavelet-specific settings (used when layer_type == 'fnet_wavelet')
+wavelet:
+  ffn_dim: 1024
+  num_wavelets_primary: 24   # Mexican Hat (primary)
+  num_wavelets_aux: 8        # Gaussian 1st derivative (auxiliary)
+  dropout: 0.1
+  init_decay: 1.0
+
+# MoE-specific settings (used when layer_type == 'moe')
+moe:
+  embed_dim: 256
+  rnn_hidden_dim: 512
+  rnn_num_layers: 2
+
+# Surface-aware training settings (used by train_layer.py and train_pipeline.py)
+surface_training:
+  enabled: true
+  convergence_steps: 100       # GD steps to find convergence points
+  convergence_lr: 0.01         # LR for convergence point search
+  convergence_num_samples: 128 # Number of initial samples for convergence search
+  hessian_check_interval: 5    # Check Hessian every N epochs
+  high_loss_percentile: 90.0   # Percentile above which a sample is high-loss
+  near_weight: 0.1             # Loss weight for samples near convergence points
+  far_weight: 1.0              # Loss weight for samples far from convergence points
+  hessian_bisection_steps: 20  # Bisection refinement steps
+  hessian_perturbation_scale: 0.01
+  hessian_max_dims: 16         # Max flattened dimensions to check per sample
+
+# Two-phase pipeline configuration (used by train_pipeline.py)
+pipeline:
+  layer_output_dir: checkpoints/pipeline/layers
+  full_student_output_dir: checkpoints/pipeline/full_student
+  phase2_mode: autoregressive  # 'autoregressive' or 'teacher_forced'
+
+training:
+  mode: teacher_forced  # 'teacher_forced' or 'autoregressive'
+  batch_size: 64
+  learning_rate: 0.0003
+  weight_decay: 0.01
+  num_epochs: 50
+  mse_weight: 1.0
+  cosine_weight: 0.1
+  final_output_weight: 1.0  # Direct weight matching student final layer output to teacher final output
+  optimizer: adamw
+  scheduler: cosine
+  warmup_steps: 500
+  gradient_accumulation_steps: 1
+  mixed_precision: true
+  max_grad_norm: 1.0
+  early_stopping_patience: 10
+  val_split: 0.1
+
+layer_training:
+  layer_index: null  # Set for single layer training
+  independent: true  # If false, train all layers end-to-end
+
+logging:
+  log_dir: logs/student
+  log_every: 100
+  save_every: 5
+  backend: tensorboard
+  wandb_project: latent-fnet-distillation
+  wandb_run_name: null
+
+checkpoint:
+  output_dir: checkpoints/student
+  resume_from: null
+
+latent_data:
+  data_dir: data/latent
+  num_workers: 4
+
+offload_layers: true  # Keep only the active layer in RAM; keep remaining layers on Google Drive/disk
+offload_dir: null  # null -> auto-detect /content/drive/MyDrive/latent-fnet-distillation-offload when mounted
+
+drive_backup:
+  enabled: true
+  drive_dir: null  # null -> auto-detect /content/drive/MyDrive/latent-fnet-distillation-backups
+  save_every_epochs: 1
+  save_every_seconds: 300
+
+seed: 42
